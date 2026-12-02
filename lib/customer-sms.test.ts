@@ -81,6 +81,15 @@ describe('reminders', () => {
     expect(customerReminderSms(b, EV, '2026-11-11')).toContain('booked for tomorrow (12/11/2026) at 09:30')
     expect(customerReminderSms(b, EV, '2026-11-06')).toContain('booked for 12/11/2026 (in 6 days) at 09:30')
   })
+  it('separates every paragraph with a blank line', () => {
+    const t = customerReminderSms(booking({ journey_type: 'From Airport', flight_number: 'ba99', airport: 'Manchester Airport' }), EV, '2026-11-11')
+    const paragraphs = t.split('\n\n')
+    expect(paragraphs[0]).toBe('Hi Jo,')
+    expect(paragraphs.some(p => p.startsWith('Just a quick reminder'))).toBe(true)
+    expect(paragraphs.some(p => p.startsWith('Your driver will be with you at Manchester Airport.'))).toBe(true)
+    expect(paragraphs.some(p => p.startsWith('If you have any questions'))).toBe(true)
+    expect(paragraphs[paragraphs.length - 1]).toBe('Many thanks,\nEV Exec')
+  })
   it('never shows an ISO date', () => {
     expect(customerReminderSms(booking(), EV, '2026-11-11')).not.toMatch(/\d{4}-\d{2}-\d{2}/)
   })
