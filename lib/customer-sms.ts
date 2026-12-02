@@ -163,16 +163,15 @@ export function customerReminderSms(booking: Booking, business: Pick<Business, '
   const flight = info.flight
     ? `We'll be tracking flight ${info.flight.toUpperCase()} and will adjust if it changes.`
     : null
-  return [
+  // Each paragraph is separated by a blank line, so the text reads cleanly in Messages.
+  const paragraphs = [
     customer ? `Hi ${customer},` : 'Hi,',
-    ``,
     `Just a quick reminder that your ${named(business)}journey is booked for ${when}${at}.`,
     [where, flight].filter(Boolean).join(' ') || null,
     `If you have any questions or need to make any changes, please let us know. Booking ref: ${ref}.`,
-    ``,
-    `Many thanks,`,
-    business.name.trim() || null,
-  ].filter(l => l !== null).join('\n')
+    ['Many thanks,', business.name.trim() || null].filter(Boolean).join('\n'),
+  ]
+  return paragraphs.filter((p): p is string => !!p).join('\n\n')
 }
 
 /** sms: link that opens the driver's messaging app with the text pre-filled.
