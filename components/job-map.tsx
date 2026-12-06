@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Clock, Route, Navigation2 } from 'lucide-react'
 import { CONTACT_EMAIL } from '@/lib/config'
+import { openNavigation } from '@/lib/navigation'
 
 interface Props {
   pickup: string
@@ -147,14 +148,13 @@ export function JobMap({ pickup, dropoff }: Props) {
               <Route size={11} className="text-[#d5a538]" /> {dist}
             </span>
           )}
-          <a
-            href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(pickup)}&destination=${encodeURIComponent(dropoff)}&travelmode=driving`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => openNavigation(dropoff, pickup)}
             className="ml-auto flex items-center gap-1 text-[#d5a538] text-xs font-semibold active:opacity-70"
           >
             <Navigation2 size={11} /> Open Maps
-          </a>
+          </button>
         </div>
       )}
     </div>
