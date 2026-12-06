@@ -9,6 +9,7 @@ import {
   UserX, X, Car, MapPin, RefreshCw, Camera, Trash2, ArrowLeftRight, Banknote, Clock, Zap, Check,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { openNavigation } from '@/lib/navigation'
 import { useToast } from '@/components/toast'
 import { BookingStatusBadge } from '@/components/badges'
 import { PickupIcon, DropoffIcon } from '@/components/route-icons'
@@ -338,11 +339,7 @@ function PaymentModal({
 // ─── Navigation helper ────────────────────────────────────────────────────────
 
 function openMaps(destination: string, from?: string) {
-  const dest = encodeURIComponent(destination)
-  const url = from
-    ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(from)}&destination=${dest}&travelmode=driving`
-    : `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`
-  window.open(url, '_blank')
+  openNavigation(destination, from)
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────

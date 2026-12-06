@@ -6,13 +6,13 @@ import { ChevronRight, Car, Navigation2, Phone, MapPin, PlaneLanding, Flag } fro
 import { createClient } from '@/lib/supabase/client'
 import { BookingStatusBadge } from '@/components/badges'
 import { formatTime } from '@/lib/format'
+import { openNavigation } from '@/lib/navigation'
 import type { Booking, BookingStatus } from '@/lib/types'
 
 const ACTIVE_STATUSES: BookingStatus[] = ['En Route', 'en_route', 'Arrived', 'arrived', 'Passenger On Board', 'Active', 'active']
 
 function navigateTo(destination: string) {
-  const dest = encodeURIComponent(destination)
-  window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`, '_blank')
+  openNavigation(destination)
 }
 
 export default function MyJobsPage() {

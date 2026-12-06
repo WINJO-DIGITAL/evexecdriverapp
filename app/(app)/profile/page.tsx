@@ -12,6 +12,7 @@ import { BRAND } from '@/lib/brand'
 import { useBusiness } from '@/components/business'
 import type { Driver } from '@/lib/types'
 import { PushSettings } from '@/components/push-settings'
+import { NavAppSettings } from '@/components/nav-app-settings'
 
 export default function ProfilePage() {
   const router = useRouter()
@@ -117,6 +118,8 @@ export default function ProfilePage() {
       )}
 
       <PushSettings />
+
+      <NavAppSettings />
 
       {/* Menu rows */}
       <div className="bg-white border border-[#E2E5EA] rounded-2xl overflow-hidden mb-4">
