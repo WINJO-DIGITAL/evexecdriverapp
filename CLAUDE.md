@@ -97,3 +97,11 @@ A business's drivers reach the app through its link, `https://<driver app>/login
 ## Update — 2026-11-12: the platform is software only
 
 The Driver App is software supplied to operators. The platform provider is not a private hire operator and does not employ, vet, supervise or insure drivers; licences, insurance, vehicles and driver checks are each operator's alone (see `evexec/docs/legal/operator-responsibilities.md`). Never add screens, checks or wording that make the platform responsible for, or imply it verifies, any of these.
+
+## Update — 2026-12-24: Standard vehicle option (built, off, not deployed)
+
+Two vehicle classes: **EV Executive** (the electric cars) and **Standard** (a comfortable car at a lower price; may be petrol, diesel or hybrid). Design, launch order and limits: `evexec/docs/superpowers/specs/2026-12-24-standard-vehicle-design.md`.
+
+- **Data:** `bookings.vehicle_class` (`executive` / `standard` / null for jobs from before the choice), `drivers.vehicle_class/vehicle_seats/vehicle_bags`, `tenants.standard_pricing` saved only by `update_tenant_standard_pricing`. Migration `evexec/supabase/pending/20261224150000_vehicle_classes.sql`, **not applied**; all three apps work without it. Never use `bookings.vehicle_type` for this: it says "Standard" on every old row.
+- **Rules:** never invent or derive a Standard price (blank = not available); a Standard job must never fall back to the EV Executive price; Standard is good value, reliable and comfortable, never "executive" or "chauffeur", never second best; vehicle matching compares class, seats and suitcases only and only advises. It must never claim to check licences or insurance.
+- **Driver App:** the job card and job screen show the class (`vehicleClassLabel` in `lib/job.ts`). Drivers cannot change it.

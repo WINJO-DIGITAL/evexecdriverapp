@@ -23,7 +23,7 @@ import {
   WEEK_REMINDER_TYPE, REMINDER_TYPES, isReminderType, reminderLabel, type ReminderType,
 } from '@/lib/customer-sms'
 import type { Booking, BookingStatus } from '@/lib/types'
-import { STATUS_FLOW, TIMESTAMP_FIELD, PROGRESS_STEPS, STEP_LABELS, getGraceMinutes, formatPref, isNoShowJob } from '@/lib/job'
+import { STATUS_FLOW, TIMESTAMP_FIELD, PROGRESS_STEPS, STEP_LABELS, getGraceMinutes, formatPref, isNoShowJob, vehicleClassLabel } from '@/lib/job'
 
 // ─── SwipeToConfirm ───────────────────────────────────────────────────────────
 
@@ -1242,7 +1242,7 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
                   </button>
                 </div>
               </div>
-              {(booking.passengers > 0 || booking.luggage) && (
+              {(booking.passengers > 0 || booking.luggage || vehicleClassLabel(booking.vehicle_class)) && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-3 border-t border-[#ECEEF2]">
                   {booking.passengers > 0 && (
                     <span className="text-[#535B68] text-xs flex items-center gap-1">
@@ -1252,6 +1252,11 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
                   {booking.luggage && (
                     <span className="text-[#535B68] text-xs flex items-center gap-1">
                       <Luggage size={11} className="text-[#A07D32]" /> {booking.luggage.replace(/pieces?/i, 'Bags')}
+                    </span>
+                  )}
+                  {vehicleClassLabel(booking.vehicle_class) && (
+                    <span className="text-[#535B68] text-xs flex items-center gap-1">
+                      <Car size={11} className="text-[#A07D32]" /> {vehicleClassLabel(booking.vehicle_class)}
                     </span>
                   )}
                 </div>

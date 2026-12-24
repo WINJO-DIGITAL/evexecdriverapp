@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { BookingStatusBadge } from '@/components/badges'
 import { RouteDisplay } from '@/components/route-icons'
 import { formatDate, formatTime, paymentInfo, formatStampDate } from '@/lib/format'
+import { vehicleClassLabel } from '@/lib/job'
 import type { Booking } from '@/lib/types'
 
 type Tab = 'upcoming' | 'active' | 'completed'
@@ -55,6 +56,9 @@ function BookingCard({ booking }: { booking: Booking }) {
               <span className="text-[#535B68] text-xs flex items-center gap-1">
                 <Users size={11} className="text-[#A07D32]" /> {booking.passengers}
               </span>
+            )}
+            {vehicleClassLabel(booking.vehicle_class) && (
+              <span className="text-[#535B68] text-xs">{vehicleClassLabel(booking.vehicle_class)}</span>
             )}
             {(() => {
               const p = paymentInfo(booking.payment_method, booking.payment_status, booking.notes)
