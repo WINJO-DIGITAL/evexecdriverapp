@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { STATUS_FLOW, TIMESTAMP_FIELD, PROGRESS_STEPS, STEP_LABELS, getGraceMinutes, formatPref, isNoShowJob } from './job'
+import { STATUS_FLOW, TIMESTAMP_FIELD, PROGRESS_STEPS, STEP_LABELS, getGraceMinutes, formatPref, isNoShowJob, vehicleClassLabel } from './job'
 
 // The statuses the database lets a driver-only login set (evexec hardening, 10/11/2026).
 const DRIVER_ALLOWED = ['En Route', 'Arrived', 'Passenger On Board', 'Completed', 'No Show']
@@ -83,5 +83,14 @@ describe('no-show detection', () => {
   })
   it('a job in progress is not a no-show', () => {
     expect(isNoShowJob({ status: 'Arrived', driver_notes: null })).toBe(false)
+  })
+})
+
+describe('vehicleClassLabel', () => {
+  it('names the class, and nothing for jobs made before there was a choice', () => {
+    expect(vehicleClassLabel('standard')).toBe('Standard')
+    expect(vehicleClassLabel('executive')).toBe('EV Executive')
+    expect(vehicleClassLabel(null)).toBeNull()
+    expect(vehicleClassLabel(undefined)).toBeNull()
   })
 })

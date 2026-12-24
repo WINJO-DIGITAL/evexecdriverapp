@@ -74,3 +74,9 @@ export function isNoShowJob(job: { status: string | null | undefined; driver_not
   if (job.status === 'No Show') return true
   return job.status === 'Cancelled' && (job.driver_notes ?? '').includes('[No Show]')
 }
+
+// ─── Vehicle ─────────────────────────────────────────────────────────────────
+
+/** The vehicle class the customer booked, or null when there was no choice. */
+export const vehicleClassLabel = (c?: string | null) =>
+  c === 'executive' ? 'EV Executive' : c === 'standard' ? 'Standard' : null

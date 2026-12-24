@@ -33,6 +33,8 @@ export interface Booking {
   pickup_time: string | null
   passengers: number
   luggage: string | null
+  /** The class the customer booked. Null or missing on jobs made before there was a choice. */
+  vehicle_class?: 'executive' | 'standard' | null
   return_journey: boolean
   customer_name: string
   customer_phone: string
