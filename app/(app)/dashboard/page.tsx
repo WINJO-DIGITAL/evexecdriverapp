@@ -9,6 +9,9 @@ import { RouteDisplay } from '@/components/route-icons'
 import { formatDate, formatTime, ukToday } from '@/lib/format'
 import type { Booking, Driver } from '@/lib/types'
 import { useToast } from '@/components/toast'
+import { jobAmount } from '@/lib/marketplace'
+import { useJobPay } from '@/lib/use-job-pay'
+import { JobAmount } from '@/components/job-amount'
 
 type AttestBooking = Pick<Booking, 'id' | 'ref' | 'customer_name' | 'travel_date' | 'travel_time' | 'pickup_location' | 'airport' | 'attestation_status'>
 
@@ -77,6 +80,7 @@ export default function DashboardPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const pay = useJobPay(bookings)
   const today = ukToday()
   const todayBookings = bookings.filter((b) => b.travel_date === today)
   const activeBooking = bookings.find((b) => ['En Route', 'en_route', 'Passenger On Board', 'Arrived', 'arrived', 'Active', 'active'].includes(b.status))
@@ -258,11 +262,9 @@ export default function DashboardPage() {
                 </div>
                 <p className="text-[#060C1A] font-semibold text-[15px] mb-3">{booking.customer_name}</p>
                 <RouteDisplay booking={booking} />
-                {!!booking.quoted_price && (
+                {jobAmount(booking, pay) && (
                   <div className="flex items-center mt-3 pt-3 border-t border-[#ECEEF2]">
-                    <span className="ml-auto text-[#7a5c14] font-semibold text-sm">
-                      £{booking.quoted_price.toFixed(0)}
-                    </span>
+                    <JobAmount booking={booking} pay={pay} className="ml-auto font-semibold text-sm" />
                   </div>
                 )}
               </div>

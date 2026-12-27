@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Home, ClipboardList, CalendarDays, User } from 'lucide-react'
+import { Home, ClipboardList, CalendarDays, Megaphone, User } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
 const ACTIVE_STATUSES = ['En Route', 'en_route', 'Arrived', 'arrived', 'Passenger On Board', 'Active', 'active']
@@ -44,8 +44,35 @@ function useActiveJobsCount() {
   return count
 }
 
+/** How many marketplace jobs this driver could take. The Available screen reports its own count. */
+function useAvailableCount() {
+  const [count, setCount] = useState(0)
+
+  useEffect(() => {
+    const supabase = createClient()
+    const load = async () => {
+      if (document.visibilityState !== 'visible') return
+      const { data } = await supabase.rpc('available_jobs')
+      if (Array.isArray(data)) setCount(data.length)
+    }
+    const told = (e: Event) => setCount((e as CustomEvent<number>).detail)
+    load()
+    const t = setInterval(load, 60_000)
+    document.addEventListener('visibilitychange', load)
+    window.addEventListener('available-jobs', told)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', load)
+      window.removeEventListener('available-jobs', told)
+    }
+  }, [])
+
+  return count
+}
+
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Home', icon: Home },
+  { href: '/available', label: 'Available', icon: Megaphone },
   { href: '/jobs', label: 'Jobs', icon: ClipboardList },
   { href: '/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/profile', label: 'Me', icon: User },
@@ -54,6 +81,7 @@ const NAV_ITEMS = [
 export function BottomNav() {
   const pathname = usePathname()
   const activeJobs = useActiveJobsCount()
+  const available = useAvailableCount()
 
   if (/^\/jobs\/[^/]+/.test(pathname)) return null
 
@@ -78,6 +106,11 @@ export function BottomNav() {
               {isJobs && activeJobs > 0 && (
                 <span className="absolute top-2.5 right-2 w-4 h-4 rounded-full bg-[#10b981] text-[#020813] text-[9px] font-bold flex items-center justify-center">
                   {activeJobs > 9 ? '9+' : activeJobs}
+                </span>
+              )}
+              {href === '/available' && available > 0 && (
+                <span aria-label={`${available} available`} className="absolute top-2.5 right-2 min-w-4 h-4 px-1 rounded-full bg-[#d5a538] text-[#020813] text-[9px] font-bold flex items-center justify-center">
+                  {available > 9 ? '9+' : available}
                 </span>
               )}
               <span className="text-[11px] font-medium">{label}</span>

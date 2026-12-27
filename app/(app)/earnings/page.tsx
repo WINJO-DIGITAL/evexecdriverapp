@@ -11,6 +11,9 @@ import { PickupIcon, DropoffIcon, RouteDisplay } from '@/components/route-icons'
 import { createClient } from '@/lib/supabase/client'
 import { formatDate, formatTime } from '@/lib/format'
 import type { Booking } from '@/lib/types'
+import { jobAmount, totalAmount } from '@/lib/marketplace'
+import { useJobPay } from '@/lib/use-job-pay'
+import { JobAmount } from '@/components/job-amount'
 
 type Period = 'today' | 'week' | 'month'
 type View = 'overview' | 'report'
@@ -64,6 +67,7 @@ function EarningsContent() {
   const [month, setMonth] = useState(now.getMonth())
 
   const [bookings, setBookings] = useState<Booking[]>([])
+  const pay = useJobPay(bookings)
   const [perfJobs, setPerfJobs] = useState<PerfJob[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -99,7 +103,7 @@ function EarningsContent() {
   // Overview
   const { from, to } = getDateRange(period)
   const periodBookings = bookings.filter(b => b.travel_date && b.travel_date >= from && b.travel_date <= to)
-  const periodTotal = periodBookings.reduce((s, b) => s + (b.quoted_price ?? 0), 0)
+  const periodTotal = totalAmount(periodBookings, pay)
   const periodTrips = periodBookings.length
   const perJob = periodTrips > 0 ? periodTotal / periodTrips : 0
 
@@ -129,8 +133,8 @@ function EarningsContent() {
 
   const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`
   const monthBookings = bookings.filter(b => b.travel_date?.startsWith(monthPrefix))
-  const monthEarnings = monthBookings.reduce((s, b) => s + (b.quoted_price ?? 0), 0)
-  const allEarnings = bookings.reduce((s, b) => s + (b.quoted_price ?? 0), 0)
+  const monthEarnings = totalAmount(monthBookings, pay)
+  const allEarnings = totalAmount(bookings, pay)
 
   const exportCSV = () => {
     const rows = [
@@ -141,7 +145,7 @@ function EarningsContent() {
         b.customer_name,
         (b.pickup_location ?? b.airport ?? '').replace(/,/g, ' '),
         (b.dropoff_address ?? '').replace(/,/g, ' '),
-        b.quoted_price?.toFixed(2) ?? '',
+        jobAmount(b, pay)?.amount.toFixed(2) ?? '',
       ]),
       [],
       ['', '', '', '', 'Total', monthEarnings.toFixed(2)],
@@ -309,9 +313,7 @@ function EarningsContent() {
                             {booking.travel_time ? ` · ${formatTime(booking.travel_time)}` : ''}
                           </p>
                         </div>
-                        {booking.quoted_price != null && (
-                          <p className="text-[#7a5c14] font-bold">£{booking.quoted_price.toFixed(2)}</p>
-                        )}
+                        <JobAmount booking={booking} pay={pay} className="font-bold" />
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-[#535B68] min-w-0">
                         <PickupIcon booking={booking} size={11} />
@@ -378,7 +380,7 @@ function EarningsContent() {
                 return d >= startD && d <= endD
               })
               if (wkBooks.length === 0 && weeks.length === 0) return null
-              weeks.push({ label: `${startD}–${endD} ${MONTHS[month].slice(0,3)}`, trips: wkBooks.length, earn: wkBooks.reduce((s, b) => s + (b.quoted_price ?? 0), 0) })
+              weeks.push({ label: `${startD}–${endD} ${MONTHS[month].slice(0,3)}`, trips: wkBooks.length, earn: totalAmount(wkBooks, pay) })
             }
             const maxEarn = Math.max(...weeks.map(w => w.earn), 1)
             return (
@@ -433,11 +435,7 @@ function EarningsContent() {
                           {formatDate(job.travel_date)}{job.travel_time ? ` · ${formatTime(job.travel_time)}` : ''}
                         </p>
                       </div>
-                      {job.quoted_price != null && (
-                        <span className="text-[#7a5c14] font-bold text-base flex-shrink-0">
-                          £{job.quoted_price.toFixed(2)}
-                        </span>
-                      )}
+                      <JobAmount booking={job} pay={pay} className="font-bold text-base flex-shrink-0" />
                     </div>
                     <RouteDisplay booking={job} />
                   </div>
