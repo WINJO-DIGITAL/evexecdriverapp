@@ -8,6 +8,8 @@ import { BookingStatusBadge } from '@/components/badges'
 import { formatTime } from '@/lib/format'
 import { openNavigation } from '@/lib/navigation'
 import type { Booking, BookingStatus } from '@/lib/types'
+import { useJobPay } from '@/lib/use-job-pay'
+import { JobAmount } from '@/components/job-amount'
 
 const ACTIVE_STATUSES: BookingStatus[] = ['En Route', 'en_route', 'Arrived', 'arrived', 'Passenger On Board', 'Active', 'active']
 
@@ -19,6 +21,7 @@ export default function MyJobsPage() {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(true)
   const supabase = createClient()
+  const pay = useJobPay(bookings)
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
 
   const loadActiveJobs = useCallback(async () => {
@@ -92,11 +95,7 @@ export default function MyJobsPage() {
                   }}
                 >
                   <BookingStatusBadge status={booking.status} />
-                  {!!booking.quoted_price && (
-                    <span className="text-[#7a5c14] font-bold text-sm">
-                      £{booking.quoted_price.toFixed(2)}
-                    </span>
-                  )}
+                  <JobAmount booking={booking} pay={pay} className="font-bold text-sm" />
                 </div>
 
                 <div className="p-4">

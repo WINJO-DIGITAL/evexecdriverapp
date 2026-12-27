@@ -7,6 +7,9 @@ import { createClient } from '@/lib/supabase/client'
 import { RouteDisplay } from '@/components/route-icons'
 import { formatTime } from '@/lib/format'
 import type { Booking } from '@/lib/types'
+import { totalAmount } from '@/lib/marketplace'
+import { useJobPay } from '@/lib/use-job-pay'
+import { JobAmount } from '@/components/job-amount'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -17,6 +20,7 @@ export default function CalendarPage() {
   const [year, setYear] = useState(today.getFullYear())
   const [month, setMonth] = useState(today.getMonth())
   const [bookings, setBookings] = useState<Booking[]>([])
+  const pay = useJobPay(bookings)
   const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set())
   const [shifts, setShifts] = useState<{ shift_date: string; start_time: string; end_time: string; notes: string | null }[]>([])
   const [selectedDay, setSelectedDay] = useState<number | null>(today.getDate())
@@ -124,7 +128,7 @@ export default function CalendarPage() {
   const selectedIsPast = selectedDateStr ? selectedDateStr < todayStr : false
 
   const totalMonthJobs = bookings.length
-  const totalMonthEarnings = bookings.reduce((s, b) => s + (b.quoted_price ?? 0), 0)
+  const totalMonthEarnings = totalAmount(bookings, pay)
 
   const shiftsByDay: Record<string, { start_time: string; end_time: string; notes: string | null }> = {}
   shifts.forEach(s => { shiftsByDay[s.shift_date] = s })
@@ -341,9 +345,7 @@ export default function CalendarPage() {
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-[#7a5c14] font-bold text-base">{formatTime(job.travel_time)}</span>
                         <div className="flex items-center gap-2">
-                          {job.quoted_price != null && job.quoted_price > 0 && (
-                            <span className="text-[#7a5c14] font-bold text-sm">£{job.quoted_price.toFixed(0)}</span>
-                          )}
+                          <JobAmount booking={job} pay={pay} className="font-bold text-sm" />
                           {isCompleted && (
                             <div className="flex items-center gap-1 bg-green-100 border border-green-200 rounded-full px-2 py-0.5">
                               <CheckCircle2 size={11} className="text-green-800" />

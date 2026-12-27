@@ -9,6 +9,9 @@ import { RouteDisplay } from '@/components/route-icons'
 import { formatDate, formatTime, paymentInfo, formatStampDate } from '@/lib/format'
 import { vehicleClassLabel } from '@/lib/job'
 import type { Booking } from '@/lib/types'
+import type { JobPay } from '@/lib/marketplace'
+import { useJobPay } from '@/lib/use-job-pay'
+import { JobAmount } from '@/components/job-amount'
 
 type Tab = 'upcoming' | 'active' | 'completed'
 type DateFilter = 'all' | 'today' | 'tomorrow' | '7days'
@@ -23,7 +26,7 @@ function sortNearestFirst(list: Booking[]) {
   return [...list].sort((a, b) => bookingDateTimeValue(a) - bookingDateTimeValue(b))
 }
 
-function BookingCard({ booking }: { booking: Booking }) {
+function BookingCard({ booking, pay }: { booking: Booking; pay: JobPay }) {
   return (
     <Link href={`/jobs/${booking.id}`}>
       <div className="bg-white border border-[#E2E5EA] rounded-2xl p-4 shadow-sm active:opacity-80 transition-opacity">
@@ -68,11 +71,7 @@ function BookingCard({ booking }: { booking: Booking }) {
                 </span>
               )
             })()}
-            {!!booking.quoted_price && (
-              <span className="ml-auto text-[#7a5c14] font-semibold text-sm">
-                £{booking.quoted_price.toFixed(0)}
-              </span>
-            )}
+            <JobAmount booking={booking} pay={pay} className="ml-auto font-semibold text-sm" />
           </div>
         )}
       </div>
@@ -158,6 +157,7 @@ export default function JobsPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const pay = useJobPay(bookings)
   const upcoming = sortNearestFirst(bookings.filter((b) => ['accepted', 'confirmed', 'Dispatched'].includes(b.status)))
   const active = sortNearestFirst(bookings.filter((b) => ['En Route', 'en_route', 'Passenger On Board', 'Arrived', 'arrived', 'Active', 'active'].includes(b.status)))
   const completed = sortNearestFirst(bookings.filter((b) => ['completed', 'Completed', 'cancelled', 'Cancelled', 'No Show'].includes(b.status)))
@@ -266,7 +266,7 @@ export default function JobsPage() {
       ) : (
         <div className="space-y-3">
           {currentList.map((booking) => (
-            <BookingCard key={booking.id} booking={booking} />
+            <BookingCard key={booking.id} booking={booking} pay={pay} />
           ))}
         </div>
       )}

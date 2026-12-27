@@ -23,6 +23,8 @@ import {
   WEEK_REMINDER_TYPE, REMINDER_TYPES, isReminderType, reminderLabel, type ReminderType,
 } from '@/lib/customer-sms'
 import type { Booking, BookingStatus } from '@/lib/types'
+import { cashToCollect, jobAmount, money } from '@/lib/marketplace'
+import { useJobPay } from '@/lib/use-job-pay'
 import { STATUS_FLOW, TIMESTAMP_FIELD, PROGRESS_STEPS, STEP_LABELS, getGraceMinutes, formatPref, isNoShowJob, vehicleClassLabel } from '@/lib/job'
 
 // ─── SwipeToConfirm ───────────────────────────────────────────────────────────
@@ -352,6 +354,7 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
   const { addToast } = useToast()
 
   const [booking, setBooking] = useState<Booking | null>(null)
+  const pay = useJobPay(booking ? [booking] : [])
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState(false)
   const [updateError, setUpdateError] = useState<string | null>(null)
@@ -783,6 +786,9 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
 
   // ── Derived state ──────────────────────────────────────────────────────────
 
+  // A marketplace job shows the driver's pay; one the office assigned shows the price.
+  const amount = jobAmount(booking, pay)
+
   const nextStep = STATUS_FLOW.find(s => s.from === booking.status)
   const isDone = ['completed', 'Completed', 'cancelled', 'Cancelled', 'rejected', 'No Show'].includes(booking.status)
   // A no-show is its own status now; older ones were Cancelled with a note.
@@ -919,9 +925,7 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
                 <div className="text-center py-2">
                   <CheckCircle2 size={32} className="mx-auto mb-2 text-green-800" />
                   <p className="text-green-800 font-bold text-lg">Journey Complete</p>
-                  {booking.quoted_price != null && booking.quoted_price > 0 && (
-                    <p className="text-green-800 text-sm mt-1">£{booking.quoted_price.toFixed(2)}</p>
-                  )}
+                  {amount && <p className="text-green-800 text-sm mt-1">{amount.isPay && 'Your pay '}{money(amount.amount)}</p>}
                   <Link href={`/jobs/${booking.id}/receipt`} className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 rounded-xl bg-[#EEF0F3] border border-[#E2E5EA] text-[#3A414C] text-sm font-medium hover:bg-[#EEF0F3] transition-colors">
                     <FileText size={14} className="text-[#A07D32]" />
                     View Receipt
@@ -1084,6 +1088,20 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
                   </button>
                 )
               )}
+            </div>
+          )}
+
+          {/* ── Marketplace job: pay, and what accepting it means ─────────── */}
+          {amount?.isPay && !isDone && (
+            <div className="bg-white border border-[#E2E5EA] rounded-2xl px-4 py-3.5">
+              <div className="flex items-baseline justify-between">
+                <p className="text-[#535B68] text-xs font-semibold">Your pay</p>
+                <p className="text-[#7a5c14] font-bold text-lg">{money(amount.amount)}</p>
+              </div>
+              {cashToCollect(booking) != null && (
+                <p className="mt-1 text-amber-800 text-xs font-semibold">Collect {money(cashToCollect(booking)!)} in cash from the passenger</p>
+              )}
+              <p className="mt-1 text-[#535B68] text-xs">You accepted this job, so it&apos;s your responsibility to get it covered. If you can&apos;t do it, call the office straight away.</p>
             </div>
           )}
 
@@ -1419,7 +1437,7 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
       {showCompletion && booking && (
         <CompletionOverlay
           ref={booking.ref ?? booking.id.slice(0, 8).toUpperCase()}
-          price={booking.quoted_price ?? null}
+          price={amount?.amount ?? null}
           onDone={() => setShowCompletion(false)}
         />
       )}
