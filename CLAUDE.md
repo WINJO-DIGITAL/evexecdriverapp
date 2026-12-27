@@ -106,9 +106,9 @@ Two vehicle classes: **EV Executive** (the electric cars) and **Standard** (a co
 - **Rules:** never invent or derive a Standard price (blank = not available); a Standard job must never fall back to the EV Executive price; Standard is good value, reliable and comfortable, never "executive" or "chauffeur", never second best; vehicle matching compares class, seats and suitcases only and only advises. It must never claim to check licences or insurance.
 - **Driver App:** the job card and job screen show the class (`vehicleClassLabel` in `lib/job.ts`). Drivers cannot change it.
 
-## Update — 2026-12-27: driver marketplace (built, not live)
+## Update — 2026-12-27: driver marketplace (live)
 
-The office can put a job out to all its drivers instead of picking one; the first to accept gets it. Approved by the owner 27/12/2026. Design, rules and go-live order: `evexec/docs/superpowers/specs/2026-12-27-driver-marketplace-design.md`. **Not live until** the owner has run the SQL (`evexec/supabase/pending/20261227120000_driver_marketplace.sql`), deployed the `job-offer-push` edge function (JWT verification off) and the apps are merged.
+The office can put a job out to all its drivers instead of picking one; the first to accept gets it. Approved by the owner 27/12/2026. Design, rules and go-live order: `evexec/docs/superpowers/specs/2026-12-27-driver-marketplace-design.md`. **Live 27/12/2026**: migration `evexec/supabase/migrations/20261227120000_driver_marketplace.sql` applied, `job-offer-push` edge function deployed (v1, JWT verification off: it checks its own secret), all three apps merged. No real job has been through it yet; the first should be a test.
 
 - **Data:** `job_offers` (pay, note, status) and `job_offer_passes`, written only by database functions: `offer_job` / `withdraw_job_offer` (office), `available_jobs` / `accept_job_offer` / `pass_job_offer` (drivers). Accepting assigns the booking the normal way.
 - **Never** put driver pay on `bookings`: a signed-in customer can read their own row. Never show a driver the customer's name, phone, address, reference or booking notes before they accept.
