@@ -20,6 +20,18 @@ function firstName(name: string | null | undefined): string {
   return (name ?? '').trim().split(/\s+/)[0] ?? ''
 }
 
+type Line = string | null | undefined | false
+
+/** The layout every customer text uses: one blank line between sections. A
+ *  section is a line, or an array of lines that belong together. Anything empty
+ *  is left out, so there is never a gap for something missing. */
+export function textSections(sections: (Line | Line[])[]): string {
+  return sections
+    .map(s => (Array.isArray(s) ? s : [s]).map(l => (l || '').trim()).filter(Boolean).join('\n'))
+    .filter(Boolean)
+    .join('\n\n')
+}
+
 function greeting(): string {
   const h = new Date().getHours()
   if (h < 12) return 'Good morning'
@@ -59,28 +71,23 @@ export function customerUpdateSms(
     const flight = booking.flight_number
       ? ` I'm keeping an eye on flight ${booking.flight_number.toUpperCase()} and will adjust if it changes.`
       : ''
-    return [
+    return textSections([
       hello,
-      ``,
       `This is ${driverFirst}, your ${named(business)}driver. I'm now on my way to ${pickup}${time}.${flight}`,
       vehicleLine(driver, "I'll be in"),
       `I'll let you know as soon as I arrive. Booking ref: ${ref}.`,
-      ``,
       signOff,
-    ].filter(l => l !== null).join('\n')
+    ])
   }
 
   if (status === 'Arrived') {
-    const vehicle = vehicleLine(driver, "You'll find me in")
-    return [
+    return textSections([
       hello,
-      ``,
       `I've arrived at ${pickup} and am ready when you are.`,
-      vehicle,
+      vehicleLine(driver, "You'll find me in"),
       `Please take your time, and reply or call this number if you need anything. Booking ref: ${ref}.`,
-      ``,
       signOff,
-    ].filter(l => l !== null).join('\n')
+    ])
   }
 
   return null
@@ -163,15 +170,33 @@ export function customerReminderSms(booking: Booking, business: Pick<Business, '
   const flight = info.flight
     ? `We'll be tracking flight ${info.flight.toUpperCase()} and will adjust if it changes.`
     : null
-  // Each paragraph is separated by a blank line, so the text reads cleanly in Messages.
-  const paragraphs = [
+  return textSections([
     customer ? `Hi ${customer},` : 'Hi,',
     `Just a quick reminder that your ${named(business)}journey is booked for ${when}${at}.`,
     [where, flight].filter(Boolean).join(' ') || null,
     `If you have any questions or need to make any changes, please let us know. Booking ref: ${ref}.`,
-    ['Many thanks,', business.name.trim() || null].filter(Boolean).join('\n'),
-  ]
-  return paragraphs.filter((p): p is string => !!p).join('\n\n')
+    ['Many thanks,', business.name.trim()],
+  ])
+}
+
+/** The journey receipt the driver can text or email from their own phone. */
+export function journeyReceiptText(r: {
+  business: string; ref: string; passenger: string | null | undefined; when: string
+  from: string | null | undefined; to: string | null | undefined; flight: string | null | undefined
+  driver: string; total: number; payment: string
+}): string {
+  return textSections([
+    [`${r.business} Journey Receipt`.trim(), `Ref: ${r.ref}`],
+    [
+      `Passenger: ${r.passenger ?? ''}`,
+      `Date: ${r.when}`,
+      r.from && `From: ${r.from}`,
+      r.to && `To: ${r.to}`,
+      r.flight && `Flight: ${r.flight}`,
+    ],
+    [`Driver: ${r.driver}`, r.total > 0 && `Total: £${r.total.toFixed(2)}`, `Payment: ${r.payment}`],
+    r.business,
+  ])
 }
 
 /** sms: link that opens the driver's messaging app with the text pre-filled.
