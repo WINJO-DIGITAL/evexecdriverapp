@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, Printer, CheckCircle2, MessageSquare, Mail } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { formatDate, formatTime, paymentInfo, formatStamp } from '@/lib/format'
+import { journeyReceiptText, smsHref } from '@/lib/customer-sms'
 import type { Booking, BookingExpense } from '@/lib/types'
 import { useBusiness } from '@/components/business'
 
@@ -58,24 +59,14 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   const dropoff = booking.dropoff_address || booking.airport
 
   // Build receipt text for SMS / email
-  const lines = [
-    `${business.name} Journey Receipt`.trim(),
-    `Ref: ${ref}`,
-    ``,
-    `Passenger: ${booking.customer_name}`,
-    `Date: ${formatDate(booking.travel_date)} at ${formatTime(booking.travel_time)}`,
-    booking.pickup_location ? `From: ${booking.pickup_location}` : null,
-    dropoff ? `To: ${dropoff}` : null,
-    booking.flight_number ? `Flight: ${booking.flight_number}` : null,
-    ``,
-    `Driver: ${driverName}`,
-    totalCharged > 0 ? `Total: £${totalCharged.toFixed(2)}` : null,
-    `Payment: ${p.text}`,
-    ``,
-    business.name || null,
-  ].filter(Boolean).join('\n')
+  const lines = journeyReceiptText({
+    business: business.name, ref, passenger: booking.customer_name,
+    when: `${formatDate(booking.travel_date)} at ${formatTime(booking.travel_time)}`,
+    from: booking.pickup_location, to: dropoff, flight: booking.flight_number,
+    driver: driverName, total: totalCharged, payment: p.text,
+  })
 
-  const smsHref = `sms:${booking.customer_phone}&body=${encodeURIComponent(lines)}`
+  const receiptSmsHref = booking.customer_phone ? smsHref(booking.customer_phone, lines) : undefined
   const emailHref = booking.customer_email
     ? `mailto:${booking.customer_email}?subject=${encodeURIComponent(`${business.name} Journey Receipt – ${ref}`.trim())}&body=${encodeURIComponent(lines)}`
     : null
@@ -118,7 +109,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
           <div className="flex gap-2 mb-4 no-print max-w-md mx-auto">
             {booking.customer_phone && (
               <a
-                href={smsHref}
+                href={receiptSmsHref}
                 className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white border border-[#E2E5EA] text-[#262C35] text-sm font-medium active:opacity-70"
               >
                 <MessageSquare size={14} className="text-[#047857]" />

@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import {
   customerUpdateSms, customerReminderSms, daysBetween, reminderInfo, isReminderType,
-  reminderLabel, smsHref, REMINDER_TYPE, WEEK_REMINDER_TYPE,
+  reminderLabel, smsHref, journeyReceiptText, REMINDER_TYPE, WEEK_REMINDER_TYPE,
 } from './customer-sms'
 import type { Booking } from './types'
 
@@ -128,6 +128,47 @@ describe('reminder types and sms link', () => {
   })
   it('builds a link with the text encoded and spaces removed from the number', () => {
     expect(smsHref('07700 900 123', 'Hi & bye\nOK')).toBe('sms:07700900123?&body=Hi%20%26%20bye%0AOK')
+  })
+})
+
+describe('layout: one blank line between sections', () => {
+  it('on my way and arrived texts', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 10, 11, 8, 0))
+    expect(customerUpdateSms('En Route', booking(), driver, EV)).toBe(`Good morning Jo,
+
+This is Sam, your EV Exec driver. I'm now on my way to 1 Test Street, Southport for your 09:30 pickup.
+
+I'll be in a Tesla Model Y, registration AB12 CDE.
+
+I'll let you know as soon as I arrive. Booking ref: EVX-TEST1.
+
+Kind regards,
+Sam, EV Exec`)
+    expect(customerUpdateSms('Arrived', booking(), null, EV)).toBe(`Good morning Jo,
+
+I've arrived at 1 Test Street, Southport and am ready when you are.
+
+Please take your time, and reply or call this number if you need anything. Booking ref: EVX-TEST1.
+
+Kind regards,
+your driver, EV Exec`)
+  })
+  it('journey receipt keeps its gaps and leaves out what is missing', () => {
+    const r = { business: 'EV Exec', ref: 'EVX-TEST1', passenger: 'Jo Bloggs', when: '12/11/2026 at 09:30', from: '1 Test Street', to: 'Liverpool Airport', flight: null, driver: 'Sam', total: 90, payment: 'Paid' }
+    expect(journeyReceiptText(r)).toBe(`EV Exec Journey Receipt
+Ref: EVX-TEST1
+
+Passenger: Jo Bloggs
+Date: 12/11/2026 at 09:30
+From: 1 Test Street
+To: Liverpool Airport
+
+Driver: Sam
+Total: £90.00
+Payment: Paid
+
+EV Exec`)
+    expect(journeyReceiptText({ ...r, business: '', total: 0 })).toMatch(/^Journey Receipt\n[\s\S]*Driver: Sam\nPayment: Paid$/)
   })
 })
 
