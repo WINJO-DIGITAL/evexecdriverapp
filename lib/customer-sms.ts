@@ -1,3 +1,4 @@
+import { greetingName } from '@/lib/greeting-name'
 import type { Booking, BookingStatus } from './types'
 import { formatDate, formatTime } from './format'
 import type { Business } from './business'
@@ -14,10 +15,6 @@ export interface SmsDriver {
 /** The business name followed by a space, or '' when it has no name. */
 function named(business: Pick<Business, 'name'>): string {
   return business.name.trim() ? `${business.name.trim()} ` : ''
-}
-
-function firstName(name: string | null | undefined): string {
-  return (name ?? '').trim().split(/\s+/)[0] ?? ''
 }
 
 type Line = string | null | undefined | false
@@ -59,8 +56,8 @@ export function customerUpdateSms(
   driver: SmsDriver | null,
   business: Pick<Business, 'name'>,
 ): string | null {
-  const customer = firstName(booking.customer_name)
-  const driverFirst = firstName(driver?.full_name) || 'your driver'
+  const customer = greetingName(booking.customer_name, '')
+  const driverFirst = greetingName(driver?.full_name, 'your driver')
   const pickup = booking.pickup_location ?? booking.airport ?? 'your pickup point'
   const ref = booking.ref ?? booking.id.slice(0, 8).toUpperCase()
   const hello = customer ? `${greeting()} ${customer},` : `${greeting()},`
@@ -162,7 +159,7 @@ function dayPhrase(date: string, today: string): string {
  *  is never stale. */
 export function customerReminderSms(booking: Booking, business: Pick<Business, 'name'>, today: string = ukToday()): string {
   const info = reminderInfo(booking)
-  const customer = firstName(booking.customer_name)
+  const customer = greetingName(booking.customer_name, '')
   const ref = booking.ref ?? booking.id.slice(0, 8).toUpperCase()
   const when = info.date ? dayPhrase(info.date, today) : 'soon'
   const at = info.time ? ` at ${formatTime(info.time)}` : ''
